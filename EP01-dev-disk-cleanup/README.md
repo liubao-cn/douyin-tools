@@ -1,4 +1,4 @@
-# EP01：电脑硬盘总爆红？开发机全平台安全体检工具
+# EP01：电脑硬盘总爆红？开发机全平台安全体检与清理工具
 
 > 对应抖音 `@_liubao` 视频：《电脑硬盘总爆红？清理管家只扫几百兆的真正原因》
 > 适用平台：**Windows / macOS / Linux 通用**（纯 Python 3 标准库，无需 `pip install` 任何第三方依赖）。
@@ -7,7 +7,7 @@
 
 ## 方式一：不想下脚本，直接复制一行命令先摸底
 
-打开终端（Windows 打开 PowerShell，Mac 打开“终端”），把你的代码父目录路径替换掉示例路径直接跑（全程只读，不删任何文件）：
+打开终端（Windows 打开 PowerShell，Mac 打开“终端”），把示例目录路径换成你自己的代码目录（全程只读，不删任何文件）：
 
 ### macOS / Linux（排查超大依赖目录 + Docker 占用）
 
@@ -33,44 +33,51 @@ docker system df
 
 ---
 
-## 方式二：运行全平台安全体检脚本 `dev-disk-audit.py`
+## 方式二：全平台安全体检与交互式清理脚本 `dev-disk-audit.py`
 
-这个脚本能帮你把 **Git 工作树合并状态、进程占用（Mac/Linux）、长期积灰依赖目录、同内容重复下载包（`sha256`）以及 Docker 未挂载死卷** 一次算清楚，只出体检报告，绝不删除任何文件。
+这个脚本能帮你把下面 **五大开发空间吃大户** 一次查清，**默认纯只读出报告**：
+1. **Git 多开工作树**（自动兼容 `gitlab / origin / upstream` 多远端及 Merge / Squash 合并；未合并、有未提交改动、有 stash 或正被进程占用的一律 `🔒 锁定保护`）
+2. **语言全局包缓存**（自动探测 `pnpm / npm / yarn / pip / uv / Cargo / Homebrew` 标准缓存目录）
+3. **老项目积灰依赖目录**（`node_modules / target / .venv / .next / Pods`，只提示不强删）
+4. **Downloads 内部及已归档的同内容重复包**（`sha256` 逐字节比对）
+5. **Docker 未挂载闲置卷 & 构建缓存**
 
-### 1. 一键下载并运行（macOS / Linux）
+### 1. 一键下载并运行只读体检（不传目录也会自动探测常见代码文件夹）
 
+**macOS / Linux**：
 ```bash
 curl -fsSL https://raw.githubusercontent.com/liubao-cn/douyin-tools/main/EP01-dev-disk-cleanup/dev-disk-audit.py -o dev-disk-audit.py
-python3 dev-disk-audit.py --projects ~/你的代码父目录
+python3 dev-disk-audit.py
 ```
 
-### 2. 一键下载并运行（Windows PowerShell）
-
+**Windows PowerShell**：
 ```powershell
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/liubao-cn/douyin-tools/main/EP01-dev-disk-cleanup/dev-disk-audit.py" -OutFile "dev-disk-audit.py"
-python dev-disk-audit.py --projects D:\你的代码目录
+python dev-disk-audit.py
 ```
 
-> 可选参数：如果你的下载目录文件归档到了另一个目录，想查 `Downloads` 里哪些包已经归档过，可以加 `--archive <归档目录>`：
-> `python3 dev-disk-audit.py --projects ~/Projects --archive ~/Archive`
+> **常用可选参数**：
+> - 指定自己的代码父目录（支持多个）：`python3 dev-disk-audit.py --projects ~/Code ~/Workspace`
+> - 扫描前先刷新远端主干状态：`--fetch`（默认仅读本地缓存，避免断网/无 VPN 时卡顿）
+> - 比对 Downloads 里与归档盘一致的副本：`--archive ~/Archive`
+
+### 2. 看清报告后，安全动手清理（可选 `--clean` 模式）
+
+```bash
+python3 dev-disk-audit.py --clean
+```
+
+加上 `--clean` 后脚本仍会**先打印完整清单并让你手动输入序号（如 `1,3` 或 `1-5` 或 `all`）确认**，然后对每一项再做实时二次复核：
+- 重复文件与纯下载包缓存：**移入系统回收站 / macOS 废纸篓**（支持放回原处，绝不硬抹掉）
+- `pnpm` 全局存储：只执行 **`pnpm store prune`** 清孤儿包，不破坏项目硬链接
+- 已合入主干的多余工作树：执行 **`git worktree remove`**（不带 `--force`）
+- 闲置 Docker 卷与缓存：执行 **`docker volume rm` / `docker builder prune -f`**
+- 每次操作日志留档在 `~/.dev-disk-audit-logs/` 下供事后核对。
 
 ---
 
-## 三、拿到体检报告后，对照“三条保命规矩”安全动手
+## 三、清理前的三条保命规矩
 
-1. **规矩一：看清合并与占用再移出 Git 工作树**
-   - 脚本标为 **`✓ [Git 工作树]`**（已合入 `main`/`master` 且零未提交改动）的，用标准命令安全移出（**不要加 `--force`**）：
-     ```bash
-     git worktree remove <工作树路径>
-     ```
-   - 标为 **`🔒 已保护`**（未合入主干、有未提交改动或正被后台进程占用）的，**千万别硬删**。
-   - *注：Windows 下本脚本暂不执行 `lsof` 进程扫描，清理前请先关闭打开了该目录的 IDE 和终端。*
-2. **规矩二：按 `sha256` 清理重复包 & Docker 闲置卷**
-   - 报告里标出的重复安装包已经核对过 `sha256` 完全一致，可放心把多出来的 `(1)` `(2)` 副本移入系统回收站 / 废纸篓。
-   - Docker 标为 `未挂载到任何容器` 的闲置卷与构建缓存：
-     ```bash
-     docker volume rm <卷名>
-     docker builder prune
-     ```
-3. **规矩三：能进回收站 / 废纸篓，绝不直接 `rm -rf`**
-   - 长期不碰的老项目 `node_modules`、`target`、`.venv` 等可重装目录，优先拖进系统回收站 / 废纸篓，确认常用项目跑得稳再彻底清空，给自己留足后悔药。
+1. 标 **`🔒 自动锁定保护`** 的工作树绝对不要强删，先提交或合并进主干再说。
+2. Windows 下暂不支持 `lsof` 进程占坑检测，清理工作树前请先关掉打开了对应目录的终端和编辑器。
+3. 第 3 类老项目依赖目录提示（`node_modules` / `target`）请自己确认短期不用后再手动拖进回收站。
