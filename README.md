@@ -12,6 +12,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **EP01** | **电脑硬盘总爆红？清理管家只扫几百兆的真正原因** | macOS / Windows / Linux | 自动探测代码目录与全局包缓存（`pnpm/npm/pip/uv/cargo/brew`），抓出已合并 Git 工作树（含 Squash 合并）、Docker 死卷与重复安装包；支持 `--clean` 二次复核安全清理 | [进入 EP01 目录与使用说明](./EP01-dev-disk-cleanup/) |
 | **EP02** | **用 AI 还在硬聊？这 7 招工程化用法直接拉开 10 倍差距** | macOS / Windows / Linux | 只读体检项目 AI 工程护栏与潜在密钥泄露，支持 `--init --install-hook` 一键落地精简 `AGENTS.md`、Spec 契约、红队挑刺 Skill 与 Git `pre-commit` 防泄密门禁 | [进入 EP02 目录与使用说明](./EP02-ai-10x-workflow/) |
+| **EP03** | **Prompt、MCP、Skill、智能体？一张图彻底讲透** | 全平台通用 | 梳理 2022→2025 四层技术演进时间轴、底层协作流与四句实战选型口诀，附开箱即用的 `SKILL.md` 与 `mcp.json` 脱敏模板 | [进入 EP03 目录与极简模板](./EP03-ai-concepts-map/) |
 
 ---
 
